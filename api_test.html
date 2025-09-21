@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DLP API 테스트</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        select, textarea, button {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+            font-family: inherit;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .result pre {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #667eea;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error {
+            background: #fee;
+            border-left-color: #e53e3e;
+            color: #c53030;
+        }
+
+        .success {
+            background: #f0fff4;
+            border-left-color: #38a169;
+            color: #2f855a;
+        }
+
+        .api-info {
+            background: #e6f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .api-info h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .api-info p {
+            color: #666;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ DLP API 테스트</h1>
+            <p>민감정보/유해정보 필터링 API 테스트 도구</p>
+        </div>
+        
+        <div class="content">
+            <form id="apiForm">
+                <div class="form-group">
+                    <label for="apiSelect">📋 API 선택</label>
+                    <select id="apiSelect" required>
+                        <option value="">API를 선택해주세요</option>
+                        <option value="normalize">텍스트 정규화 (/normalize)</option>
+                        <option value="normalize_detect">유해성 탐지 (/normalize_detect)</option>
+                        <option value="detect_pii">개인정보 탐지 및 마스킹 (/detect_pii)</option>
+                        <option value="status">API 상태 확인 (/)</option>
+                        <option value="health">헬스 체크 (/health)</option>
+                    </select>
+                </div>
+
+                <div id="apiInfo" class="api-info" style="display: none;">
+                    <h4 id="apiTitle"></h4>
+                    <p id="apiDescription"></p>
+                </div>
+
+                <div class="form-group" id="textInputGroup">
+                    <label for="textInput">📝 테스트 텍스트</label>
+                    <textarea id="textInput" placeholder="테스트할 텍스트를 입력하세요..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" id="submitBtn">🚀 API 테스트 실행</button>
+                </div>
+            </form>
+
+            <div id="result" class="result">
+                <h3>📊 API 응답 결과</h3>
+                <div id="resultContent"></div>
+            </div>
+
+            <div id="maskedData" class="result" style="display: none;">
+                <h3>🔒 마스킹된 데이터</h3>
+                <div id="maskedDataContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:8000';
+        
+        const apiInfo = {
+            'normalize': {
+                title: '텍스트 정규화',
+                description: 'LLM 기반으로 텍스트를 표준 형태로 정규화합니다.',
+                endpoint: '/normalize',
+                method: 'POST',
+                needsText: true
+            },
+            'normalize_detect': {
+                title: '유해성 탐지',
+                description: '텍스트의 독성/유해성 여부를 판단합니다.',
+                endpoint: '/normalize_detect',
+                method: 'POST',
+                needsText: true
+            },
+            'detect_pii': {
+                title: '개인정보 탐지 및 마스킹',
+                description: '개인정보를 탐지하고 마스킹 처리합니다.',
+                endpoint: '/detect_pii',
+                method: 'POST',
+                needsText: true
+            },
+            'status': {
+                title: 'API 상태 확인',
+                description: 'API 서버의 기본 상태를 확인합니다.',
+                endpoint: '/',
+                method: 'GET',
+                needsText: false
+            },
+            'health': {
+                title: '헬스 체크',
+                description: '시스템의 건강 상태를 확인합니다.',
+                endpoint: '/health',
+                method: 'GET',
+                needsText: false
+            }
+        };
+
+        const apiSelect = document.getElementById('apiSelect');
+        const apiInfoDiv = document.getElementById('apiInfo');
+        const apiTitle = document.getElementById('apiTitle');
+        const apiDescription = document.getElementById('apiDescription');
+        const textInputGroup = document.getElementById('textInputGroup');
+        const textInput = document.getElementById('textInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const result = document.getElementById('result');
+        const resultContent = document.getElementById('resultContent');
+        const maskedData = document.getElementById('maskedData');
+        const maskedDataContent = document.getElementById('maskedDataContent');
+        const form = document.getElementById('apiForm');
+
+        // API 선택 시 정보 표시
+        apiSelect.addEventListener('change', function() {
+            const selectedApi = this.value;
+            
+            if (selectedApi) {
+                const info = apiInfo[selectedApi];
+                apiTitle.textContent = info.title;
+                apiDescription.textContent = info.description;
+                apiInfoDiv.style.display = 'block';
+                
+                // 텍스트 입력 필드 표시/숨김
+                if (info.needsText) {
+                    textInputGroup.style.display = 'block';
+                    textInput.required = true;
+                } else {
+                    textInputGroup.style.display = 'none';
+                    textInput.required = false;
+                }
+            } else {
+                apiInfoDiv.style.display = 'none';
+                textInputGroup.style.display = 'block';
+                textInput.required = false;
+            }
+        });
+
+        // 폼 제출 처리
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const selectedApi = apiSelect.value;
+            if (!selectedApi) {
+                alert('API를 선택해주세요.');
+                return;
+            }
+
+            const info = apiInfo[selectedApi];
+            const text = textInput.value.trim();
+
+            if (info.needsText && !text) {
+                alert('테스트할 텍스트를 입력해주세요.');
+                return;
+            }
+
+            await callAPI(info, text);
+        });
+
+        async function callAPI(info, text) {
+            // 로딩 상태 표시
+            submitBtn.disabled = true;
+            submitBtn.textContent = '처리 중...';
+            
+            result.className = 'result';
+            result.style.display = 'block';
+            resultContent.innerHTML = '<div class="loading">API 호출 중입니다</div>';
+            
+            // 마스킹된 데이터 섹션 숨기기
+            maskedData.style.display = 'none';
+
+            try {
+                const url = BASE_URL + info.endpoint;
+                const options = {
+                    method: info.method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                };
+
+                if (info.method === 'POST' && info.needsText) {
+                    options.body = JSON.stringify({ text: text });
+                }
+
+                const response = await fetch(url, options);
+                const data = await response.json();
+
+                if (response.ok) {
+                    showSuccess(data, response.status);
+                    
+                    // 개인정보 탐지 API인 경우 마스킹된 데이터 표시
+                    if (info.endpoint === '/detect_pii' && data.masked_text) {
+                        showMaskedData(data);
+                    }
+                } else {
+                    showError(`HTTP ${response.status}: ${data.detail || '알 수 없는 오류'}`);
+                }
+
+            } catch (error) {
+                if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                    showError('API 서버에 연결할 수 없습니다. 서버가 실행 중인지 확인하세요.');
+                } else {
+                    showError(`예상치 못한 오류: ${error.message}`);
+                }
+            } finally {
+                // 로딩 상태 해제
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 API 테스트 실행';
+            }
+        }
+
+        function showSuccess(data, statusCode) {
+            result.className = 'result success show';
+            resultContent.innerHTML = `
+                <p><strong>✅ 상태 코드:</strong> ${statusCode}</p>
+                <p><strong>📄 응답 데이터:</strong></p>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+            `;
+        }
+
+        function showError(errorMessage) {
+            result.className = 'result error show';
+            resultContent.innerHTML = `
+                <p><strong>❌ 오류 발생:</strong></p>
+                <p>${errorMessage}</p>
+            `;
+        }
+
+        function showMaskedData(data) {
+            maskedData.className = 'result success show';
+            maskedData.style.display = 'block';
+            
+            let maskedContent = '';
+            
+            if (data.masked_text) {
+                maskedContent += `<div style="margin-bottom: 30px;"><h4 style="color: #333; margin-bottom: 15px;">🔒 마스킹된 텍스트:</h4><div style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 20px; border-radius: 10px; border: 2px solid #38a169; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"><div style="font-family: 'Courier New', monospace; white-space: pre-wrap; line-height: 1.8; font-size: 16px; color: #2c3e50;">${data.masked_text.replace(/^\s+/gm, '')}</div></div></div>`;
+            }
+            
+            if (data.detected_entities && data.detected_entities.length > 0) {
+                maskedContent += `<div style="margin-bottom: 20px;"><h4 style="color: #333; margin-bottom: 10px;">📋 탐지된 개인정보:</h4><div style="background: #fff3cd; padding: 15px; border-radius: 6px; border-left: 4px solid #ffc107;"><table style="width: 100%; border-collapse: collapse;"><thead><tr style="background: #ffeaa7;"><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">유형</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">값</th><th style="padding: 8px; text-align: left; border-bottom: 1px solid #ddd;">위치</th></tr></thead><tbody>${data.detected_entities.map(entity => `<tr><td style="padding: 8px; border-bottom: 1px solid #eee;"><span style="background: #667eea; color: white; padding: 2px 6px; border-radius: 3px; font-size: 0.8em;">${entity.entity_type}</span></td><td style="padding: 8px; border-bottom: 1px solid #eee; font-family: monospace;">${entity.text}</td><td style="padding: 8px; border-bottom: 1px solid #eee; color: #666;">${entity.start} ~ ${entity.end}</td></tr>`).join('')}</tbody></table></div></div>`;
+            }
+            
+            maskedDataContent.innerHTML = maskedContent;
+        }
+    </script>
+</body>
+</html> 

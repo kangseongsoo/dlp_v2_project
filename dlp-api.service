@@ -1,0 +1,17 @@
+[Unit]
+Description=DLP API Service
+After=network.target
+
+[Service]
+Type=exec
+User=root
+WorkingDirectory=/home/chat_bot/DLP_API/app
+Environment="PATH=/home/py_env/dlp_env/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/bin/"
+ExecStart=/home/py_env/dlp_env/bin/uvicorn app.main:app --host 0.0.0.0 --port 18000
+Restart=always
+RestartSec=10
+StandardOutput=append:/var/log/DLP/dlp-api.log
+StandardError=append:/var/log/DLP/dlp-api-error.log
+
+[Install]
+WantedBy=multi-user.target 

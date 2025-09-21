@@ -1,0 +1,32 @@
+# FastAPI and Web Server
+fastapi
+uvicorn[standard]
+pydantic
+
+# OpenAI API Client
+openai
+langchain_openai
+
+# Logging and Utilities
+python-multipart
+python-dotenv
+
+# Testing and Development Tools
+pytest
+pytest-asyncio
+httpx
+
+# System utilities
+psutil
+requests
+
+# Presidio PII Detection
+presidio-analyzer
+presidio-anonymizer
+spacy  # Default NLP engine for Presidio (English text processing)
+
+# KLUE BERT model dependencies
+transformers
+torch
+# harmful content embedding
+faiss-cpu

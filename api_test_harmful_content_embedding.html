@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DLP API - Harmful Content Embedding 테스트</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        textarea, input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        textarea:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border: 1px solid #bee5eb;
+            color: #0c5460;
+        }
+        .example-section {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+        .example-section h4 {
+            margin-top: 0;
+            color: #666;
+        }
+        .example-section ul {
+            margin: 5px 0;
+            padding-left: 20px;
+        }
+        .example-section li {
+            margin-bottom: 5px;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .api-info {
+            background-color: #e7f3ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #007bff;
+        }
+        .api-info h3 {
+            margin-top: 0;
+            color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 DLP API - Harmful Content Embedding 테스트</h1>
+        
+        <div class="api-info">
+            <h3>📋 API 정보</h3>
+            <p><strong>엔드포인트:</strong> POST /hamful_content_ebbedding</p>
+            <p><strong>기능:</strong> 유해 콘텐츠 키워드를 ChromaDB에 임베딩하여 저장</p>
+            <p><strong>사용 목적:</strong> 사용자 정의 유해 키워드 데이터베이스 구축</p>
+        </div>
+
+        <form id="embeddingForm">
+            <div class="form-group">
+                <label for="uploadDir">📁 업로드 디렉토리 (Upload Directory):</label>
+                <input type="text" id="uploadDir" name="uploadDir" placeholder="예: harmful_keywords_2024" required>
+                <div class="example-section">
+                    <h4>💡 사용 예시:</h4>
+                    <ul>
+                        <li><code>harmful_keywords_2024</code> - 2024년 유해 키워드</li>
+                        <li><code>gaming_toxic_terms</code> - 게임 관련 유해 용어</li>
+                        <li><code>social_media_harmful</code> - 소셜미디어 유해 콘텐츠</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="harmfulKeyword">🚫 유해 콘텐츠 키워드 (Harmful Content Keyword):</label>
+                <textarea id="harmfulKeyword" name="harmfulKeyword" rows="3" placeholder="임베딩할 유해 콘텐츠 키워드를 입력하세요..." maxlength="1000" required></textarea>
+                <div class="example-section">
+                    <h4>💡 입력 예시:</h4>
+                    <ul>
+                        <li>단일 키워드: <code>폭력적인 게임</code></li>
+                        <li>문장 형태: <code>자살을 유도하는 콘텐츠</code></li>
+                        <li>구체적 표현: <code>마약 거래 방법</code></li>
+                    </ul>
+                    <p><strong>⚠️ 주의:</strong> 실제 유해한 키워드는 예시로만 사용하고, 테스트 시에는 일반적인 단어를 사용하세요.</p>
+                    <p><strong>📏 제한:</strong> 최대 1,000자까지 입력 가능합니다.</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <button type="submit" id="submitBtn">🚀 임베딩 실행</button>
+                <button type="button" onclick="clearForm()">🗑️ 폼 초기화</button>
+            </div>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>임베딩 처리 중...</p>
+        </div>
+
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:10700';
+        
+        document.getElementById('embeddingForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const uploadDir = document.getElementById('uploadDir').value.trim();
+            const harmfulKeyword = document.getElementById('harmfulKeyword').value.trim();
+            
+            if (!uploadDir || !harmfulKeyword) {
+                showResult('error', '모든 필드를 입력해주세요.');
+                return;
+            }
+            
+            if (harmfulKeyword.length > 1000) {
+                showResult('error', '유해 콘텐츠 키워드는 최대 1,000자까지 입력 가능합니다.');
+                return;
+            }
+            
+            // 로딩 표시
+            showLoading(true);
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/hamful_content_ebbedding`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        upload_dir: uploadDir,
+                        harmful_content_keyword: harmfulKeyword
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult('success', `✅ 임베딩 성공!\n\n📊 결과:\n${JSON.stringify(data, null, 2)}`);
+                } else {
+                    showResult('error', `❌ 임베딩 실패 (${response.status})\n\n${JSON.stringify(data, null, 2)}`);
+                }
+            } catch (error) {
+                showResult('error', `❌ 네트워크 오류: ${error.message}\n\n서버가 실행 중인지 확인해주세요.`);
+            } finally {
+                showLoading(false);
+            }
+        });
+        
+        function showResult(type, message) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+            resultDiv.style.display = 'block';
+            resultDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function showLoading(show) {
+            const loadingDiv = document.getElementById('loading');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            if (show) {
+                loadingDiv.style.display = 'block';
+                submitBtn.disabled = true;
+                submitBtn.textContent = '처리 중...';
+            } else {
+                loadingDiv.style.display = 'none';
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🚀 임베딩 실행';
+            }
+        }
+        
+        function clearForm() {
+            document.getElementById('embeddingForm').reset();
+            document.getElementById('result').style.display = 'none';
+            showLoading(false);
+        }
+        
+        // 문자 수 카운터 추가
+        document.getElementById('harmfulKeyword').addEventListener('input', function() {
+            const maxLength = 1000;
+            const currentLength = this.value.length;
+            const remaining = maxLength - currentLength;
+            
+            // 기존 카운터가 있으면 제거
+            const existingCounter = this.parentNode.querySelector('.char-counter');
+            if (existingCounter) {
+                existingCounter.remove();
+            }
+            
+            // 새 카운터 추가
+            const counter = document.createElement('div');
+            counter.className = 'char-counter';
+            counter.style.cssText = 'font-size: 12px; color: #666; margin-top: 5px; text-align: right;';
+            
+            if (remaining < 0) {
+                counter.style.color = '#dc3545';
+                counter.textContent = `❌ ${Math.abs(remaining)}자 초과 (최대 ${maxLength}자)`;
+            } else if (remaining <= 100) {
+                counter.style.color = '#ffc107';
+                counter.textContent = `⚠️ ${remaining}자 남음 (${currentLength}/${maxLength})`;
+            } else {
+                counter.textContent = `${currentLength}/${maxLength}자`;
+            }
+            
+            this.parentNode.appendChild(counter);
+        });
+        
+        // 페이지 로드 시 안내 메시지
+        window.addEventListener('load', function() {
+            showResult('info', `🔧 API 테스트 페이지가 로드되었습니다.\n\n📝 사용 방법:\n1. 업로드 디렉토리 이름을 입력하세요\n2. 유해 콘텐츠 키워드를 입력하세요\n3. "임베딩 실행" 버튼을 클릭하세요\n\n⚠️ 서버가 http://localhost:10700 에서 실행 중인지 확인하세요.`);
+        });
+    </script>
+</body>
+</html> 
